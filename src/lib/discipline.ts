@@ -43,3 +43,58 @@ export const mergeItems=(items:Item[],updates:Item[])=>Array.from(new Map([...it
 export function newItem(user:string,day:string,title:string,kind:Item["kind"],extra:Partial<Item>={}):Item{return {id:crypto.randomUUID(),user_id:user,kind,title:title.trim(),day,priority:null,completed:false,position:Date.now()%2147483647,start_min:null,end_min:null,deleted:false,...extra}}
 export async function fetchItems(s:Session):Promise<Item[]>{const all:Item[]=[];for(let offset=0;;offset+=500){const rows=await request<Item[]>("/rest/v1/discipline_items?select=id,user_id,kind,title,day,priority,completed,position,start_min,end_min,deleted&order=id&offset="+offset+"&limit=500","GET",undefined,s.access_token);all.push(...rows);if(rows.length<500)return all}}
 export async function sendItem(s:Session,item:Item){await request("/rest/v1/discipline_items?on_conflict=id","POST",item,s.access_token,"resolution=merge-duplicates,return=minimal")}
+
+export const agendaTime=(min:number)=>min===1440?"24:00":timeLabel(min);
+type Placement={item:Item;start:number;end:number;lane:number;lanes:number};
+export function layoutDay(items:Item[],day:string){
+ const previous=shift(day,-1);
+ const blocks:Placement[]=items.filter(x=>!x.deleted&&x.kind==="block"&&(x.day===day||(x.day===previous&&(x.end_min??0)>1440))).map(item=>({item,start:item.day===day?item.start_min??0:0,end:Math.min(1440,item.day===day?item.end_min??0:(item.end_min??0)-1440),lane:0,lanes:1})).filter(x=>x.end>x.start).sort((a,b)=>a.start-b.start||b.end-a.end||a.item.id.localeCompare(b.item.id));
+ // Allocate independent columns only within overlapping groups.
+ let group:Placement[]=[],ends:number[]=[],maxEnd=0;
+ const finish=()=>{for(const p of group)p.lanes=ends.length;group=[];ends=[];maxEnd=0};
+ for(const p of blocks){if(group.length&&p.start>=maxEnd)finish();let lane=ends.findIndex(end=>end<=p.start);if(lane<0)lane=ends.length;ends[lane]=p.end;p.lane=lane;group.push(p);maxEnd=Math.max(maxEnd,p.end)}finish();
+ const free:{start:number;end:number}[]=[];
+ for(let h=0;h<24;h++){let cursor=h*60;const limit=cursor+60;for(const p of blocks){if(p.end<=cursor)continue;if(p.start>=limit)break;if(p.start>cursor)free.push({start:cursor,end:Math.min(p.start,limit)});cursor=Math.max(cursor,p.end);if(cursor>=limit)break}if(cursor<limit)free.push({start:cursor,end:limit})}
+ return {blocks,free};
+}
+// Supabase Realtime protocol v1 (Phoenix JSON). Existing REST/Auth stays unchanged.
+export function subscribeItems(user:string,getSession:()=>Promise<Session>,onChange:()=>void){
+ const topic="realtime:discipline:"+user;
+ let socket:WebSocket|null=null,stopped=false,connecting=false,attempt=0,sequence=0,joinRef="",heartbeatRef="",token="";
+ let timer:number|undefined,heartbeat:number|undefined,joinTimeout:number|undefined;
+ function clearConnectionTimers(){clearInterval(heartbeat);clearTimeout(joinTimeout);heartbeatRef=""}
+ function reconnect(){if(stopped||timer!==undefined)return;const delay=Math.min(30000,1000*2**Math.min(attempt++,5));timer=window.setTimeout(()=>{timer=undefined;void connect()},delay)}
+ function send(ws:WebSocket,event:string,payload:unknown,channel=topic,ref=String(++sequence)){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({topic:channel,event,payload,ref,join_ref:channel===topic?joinRef:null}));return ref}
+ async function connect(){
+  if(stopped||connecting||socket||!navigator.onLine)return;
+  connecting=true;
+  try{
+   const s=await getSession();if(stopped||!navigator.onLine)return;
+   if(s.user.id!==user)throw Error("Invalid session");
+   token=s.access_token;
+   const endpoint=new globalThis.URL(URL);endpoint.protocol=endpoint.protocol==="https:"?"wss:":"ws:";endpoint.pathname="/realtime/v1/websocket";endpoint.search=new URLSearchParams({apikey:KEY,vsn:"1.0.0"}).toString();
+   const ws=new WebSocket(endpoint.toString());socket=ws;
+   ws.onopen=()=>{if(stopped||socket!==ws)return;joinRef=String(++sequence);send(ws,"phx_join",{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[{event:"*",schema:"public",table:"discipline_items",filter:"user_id=eq."+user}],private:false},access_token:token},topic,joinRef)};
+   joinTimeout=window.setTimeout(()=>ws.close(),15000);
+   ws.onmessage=e=>{if(stopped||socket!==ws)return;try{
+    const msg=JSON.parse(String(e.data));
+    if(msg.event==="phx_reply"&&msg.ref===heartbeatRef){heartbeatRef="";return}
+    if(msg.event==="phx_reply"&&msg.ref===joinRef){
+     if(msg.payload?.status!=="ok"){ws.close();return}
+     clearTimeout(joinTimeout);attempt=0;onChange(); // Catch up on missed events after reconnect.
+     heartbeat=window.setInterval(()=>{if(heartbeatRef){ws.close();return}heartbeatRef=send(ws,"heartbeat",{},"phoenix");void getSession().then(next=>{if(socket===ws&&next.user.id===user&&next.access_token!==token){token=next.access_token;send(ws,"access_token",{access_token:token})}}).catch(()=>ws.close())},25000);return;
+    }
+    if(msg.topic!==topic)return;
+    if(msg.event==="postgres_changes")onChange();
+    if(msg.event==="phx_error"||msg.event==="phx_close"||(msg.event==="system"&&msg.payload?.status==="error"))ws.close();
+   }catch{/* Ignore malformed frames. */}};
+   ws.onerror=()=>ws.close();
+   ws.onclose=()=>{if(socket!==ws)return;socket=null;clearConnectionTimers();reconnect()};
+  }catch{reconnect()}finally{connecting=false}
+ }
+ const online=()=>{clearTimeout(timer);timer=undefined;if(socket)socket.close();else void connect()};
+ const offline=()=>{clearTimeout(timer);timer=undefined;socket?.close()};
+ window.addEventListener("online",online);window.addEventListener("offline",offline);
+ void connect();
+ return()=>{stopped=true;clearTimeout(timer);clearConnectionTimers();window.removeEventListener("online",online);window.removeEventListener("offline",offline);const ws=socket;socket=null;ws?.close()};
+}
