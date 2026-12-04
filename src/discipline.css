@@ -16,3 +16,6 @@
 .d-timeline-block small{font-size:10px;color:var(--d-gold);white-space:nowrap}
 .d-timeline-block span{font-size:13px;overflow:hidden;overflow-wrap:anywhere;line-height:1.2}
 @media(min-width:900px){.d-desktop-agenda .d-timeline{grid-template-columns:31px minmax(0,1fr);gap:3px;--hour-height:60px}.d-desktop-agenda .d-timeline-labels>div{font-size:9px}.d-desktop-agenda .d-timeline-block{padding:4px 3px;gap:2px}.d-desktop-agenda .d-timeline-block small{font-size:8px;white-space:normal}.d-desktop-agenda .d-timeline-block span{font-size:11px}}
+
+/* Personal motto: the focal point of the Today screen only. */
+.d-heading>p.d-featured-motto{font-family:Georgia,serif;font-size:clamp(27px,7.5vw,40px);font-weight:700;font-style:italic;line-height:1.18;letter-spacing:-.025em;color:var(--d-gold);margin:14px 0 8px;max-width:650px;text-wrap:balance}
