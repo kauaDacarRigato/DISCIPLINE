@@ -19,3 +19,38 @@
 
 /* Personal motto: the focal point of the Today screen only. */
 .d-heading>p.d-featured-motto{font-family:Georgia,serif;font-size:clamp(27px,7.5vw,40px);font-weight:700;font-style:italic;line-height:1.18;letter-spacing:-.025em;color:var(--d-gold);margin:14px 0 8px;max-width:650px;text-wrap:balance}
+
+/* Appearance is local to the device, without network requests. */
+.d-appearance{padding:10px 0 16px;border-bottom:1px solid var(--d-border)}
+.d-appearance h2{font-weight:600;font-size:15px;margin:0 0 10px;color:var(--d-ivory)}
+.d-theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.d-theme-option{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;gap:5px;padding:8px;border:1px solid var(--d-border);border-radius:5px;background:transparent}
+.d-theme-option[aria-pressed="true"]{border-color:var(--d-gold);box-shadow:inset 0 0 0 1px var(--d-gold)}
+.d-theme-sample{display:flex;align-items:center;justify-content:center;height:66px;border:1px solid var(--d-border);border-radius:3px}
+.d-theme-sample>span{display:grid;gap:5px;width:72%;padding:9px;border:1px solid;border-radius:3px}
+.d-theme-sample i{display:block;height:2px;width:85%;opacity:.7}
+.d-theme-sample i:nth-child(2){width:62%}
+.d-theme-sample i:nth-child(3){width:76%}
+.d-theme-title{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:12px;font-weight:600;min-height:20px}
+.d-theme-title svg{flex-shrink:0;color:var(--d-gold)}
+.d-theme-option>small{font-size:11px;color:var(--d-muted)}
+/* Ivory Vintage: warm paper, brown ink and muted brass, never pure white. */
+:root[data-discipline-theme="light"]{color-scheme:light;--d-bg:#f2ecdf;--d-panel:#faf6ed;--d-gold:#795b32;--d-ivory:#30291f;--d-muted:#6a5f50;--d-border:#b7a88e;--d-olive:#52623f;--background:oklch(.945 .018 83);--foreground:oklch(.29 .024 65)}
+:root[data-discipline-theme="light"] input,:root[data-discipline-theme="light"] select{background:#f8f3e8;color:var(--d-ivory);border-color:var(--d-border)}
+:root[data-discipline-theme="light"] input::placeholder{color:var(--d-muted)}
+:root[data-discipline-theme="light"] .d-primary{background:var(--d-gold);color:#fffaf0}
+:root[data-discipline-theme="light"] .d-nav{background:#eae2d2}
+:root[data-discipline-theme="light"] .d-progress{background:#ddd2bd}
+:root[data-discipline-theme="light"] .d-task,:root[data-discipline-theme="light"] .d-empty-priority,:root[data-discipline-theme="light"] .d-next-row,:root[data-discipline-theme="light"] .d-hour,:root[data-discipline-theme="light"] .d-timeline-labels>div,:root[data-discipline-theme="light"] .d-timeline-track,:root[data-discipline-theme="light"] .d-timeline-rule{border-color:#b9ab94}
+:root[data-discipline-theme="light"] .d-days button{background:#e8dfce}
+:root[data-discipline-theme="light"] .d-days button.selected{background:var(--d-gold);color:#fffaf0}
+:root[data-discipline-theme="light"] .d-days button.selected small{color:#fffaf0}
+:root[data-discipline-theme="light"] .d-hour-empty,:root[data-discipline-theme="light"] .d-timeline-free{color:#795b32}
+:root[data-discipline-theme="light"] .d-timeline-free:hover{background:#795b3210}
+:root[data-discipline-theme="light"] .d-block,:root[data-discipline-theme="light"] .d-timeline-block{background:#e6d7ba;border-color:#b5a17c;border-left-color:var(--d-gold)}
+:root[data-discipline-theme="light"] .d-settings>button{border-color:var(--d-border)}
+:root[data-discipline-theme="light"] .d-message{background:#f2ddd6;border-color:#a16658;color:#652f29}
+:root[data-discipline-theme="light"] .d-danger{color:#943e35}
+:root[data-discipline-theme="light"] .d-overlay{background:#30291f80}
+@media(min-width:900px){:root[data-discipline-theme="light"] .d-nav nav button[aria-current]{background:#ded2ba}}
+@media print{:root[data-discipline-theme="light"] body{background:#fff;color:#151515}}

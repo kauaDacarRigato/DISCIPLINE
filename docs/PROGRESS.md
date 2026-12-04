@@ -7,3 +7,7 @@ Pendentes: build/testes reais no Lovable, validação de OAuth Google e redireci
 ## Revisão de interface
 
 Blocos de agenda proporcionais aos minutos, incluindo virada de dia e sobreposições. Cabeçalho simplificado, data destacada, frase solicitada e sincronização invisível. Testes de layout adicionados.
+
+## Aparência
+
+Tema Ivory Vintage (marfim e bege) e Dark Vintage disponíveis em Ajustes. Preferência local por dispositivo, reaplicada no próximo acesso, sem modificar dados da conta.
